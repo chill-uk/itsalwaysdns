@@ -1,0 +1,1 @@
+# It's Always DNS (iadns) currently uses only the Python standard library.

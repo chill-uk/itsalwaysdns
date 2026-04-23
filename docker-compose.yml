@@ -1,0 +1,25 @@
+services:
+  itsalwaysdns:
+    image: ghcr.io/chill-uk/itsalwaysdns:latest
+    container_name: itsalwaysdns
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${DNS_PORT:-53}:${DNS_PORT:-53}/udp"
+      - "${HTTP_PORT:-8080}:${HTTP_PORT:-8080}"
+    environment:
+      DNS_PORT: "${DNS_PORT:-53}"
+      HTTP_PORT: "${HTTP_PORT:-8080}"
+      UPSTREAM_DNS: "${UPSTREAM_DNS:-}"
+      UPSTREAM_PORT: "${UPSTREAM_PORT:-53}"
+      DEFAULT_TTL: "${DEFAULT_TTL:-10}"
+      RULES_FILE: "${RULES_FILE:-}"
+    # Optional: persist rules to local JSON.
+    # volumes:
+    #   - itsalwaysdns-data:/data
+    restart: unless-stopped
+
+# Optional: persist rules to local JSON.
+# volumes:
+#   itsalwaysdns-data:

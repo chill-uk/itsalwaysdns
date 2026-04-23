@@ -1,0 +1,539 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "It's Always DNS API",
+    "version": "0.1.0",
+    "description": "HTTP API for managing It's Always DNS rules and checking runtime health."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Rules"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Get runtime health",
+        "responses": {
+          "200": {
+            "description": "Runtime health and configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Alias for /health",
+        "responses": {
+          "200": {
+            "description": "Runtime health and configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rules": {
+      "get": {
+        "tags": ["Rules"],
+        "summary": "List rules",
+        "responses": {
+          "200": {
+            "description": "All configured rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["rules"],
+                  "properties": {
+                    "rules": {
+                      "$ref": "#/components/schemas/RulesMap"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Rules"],
+        "summary": "Create one or more domain rules",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateRuleRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RulesMap"
+                  }
+                ]
+              },
+              "examples": {
+                "singleDomain": {
+                  "summary": "Single domain",
+                  "value": {
+                    "domain": "api.example.com",
+                    "rule": {
+                      "default": {
+                        "enabled": true,
+                        "config": {
+                          "ip": "127.0.0.1",
+                          "delay_ms": 200,
+                          "jitter_ms": 50,
+                          "failure_rate": 0.3,
+                          "failure_response": "servfail",
+                          "ttl": 10
+                        }
+                      }
+                    }
+                  }
+                },
+                "domainMap": {
+                  "summary": "Domain map",
+                  "value": {
+                    "api.example.com": {
+                      "default": {
+                        "config": {
+                          "ip": "127.0.0.1",
+                          "ttl": 10
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/rules/{domain}": {
+      "get": {
+        "tags": ["Rules"],
+        "summary": "Get one domain rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMap"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Rules"],
+        "summary": "Replace one domain rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced domain rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Rules"],
+        "summary": "Patch one domain rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "default": {
+                  "config": {
+                    "delay_ms": 2000,
+                    "jitter_ms": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Patched domain rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Rules"],
+        "summary": "Delete one domain rule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/Deleted"
+          }
+        }
+      }
+    },
+    "/rules/{domain}/default": {
+      "delete": {
+        "tags": ["Rules"],
+        "summary": "Delete the default rule for a domain",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/Deleted"
+          }
+        }
+      }
+    },
+    "/rules/{domain}/clients/{client}": {
+      "delete": {
+        "tags": ["Rules"],
+        "summary": "Delete one client rule from a domain",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Domain"
+          },
+          {
+            "name": "client",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Client IPv4 address or CIDR range."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Deleted"
+          },
+          "404": {
+            "$ref": "#/components/responses/Deleted"
+          }
+        }
+      }
+    },
+    "/reset": {
+      "post": {
+        "tags": ["Rules"],
+        "summary": "Clear all rules",
+        "responses": {
+          "200": {
+            "description": "All rules were cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Domain": {
+        "name": "domain",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "api.example.com"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Rule already exists",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Rule not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Deleted": {
+        "description": "Delete result",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["deleted"],
+              "properties": {
+                "deleted": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["ok", "dns_port", "http_port", "upstream_dns", "upstream_port", "default_ttl", "rules", "persistence"],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "dns_port": {
+            "type": "integer"
+          },
+          "http_port": {
+            "type": "integer"
+          },
+          "upstream_dns": {
+            "type": "string"
+          },
+          "upstream_port": {
+            "type": "integer"
+          },
+          "default_ttl": {
+            "type": "integer"
+          },
+          "rules": {
+            "type": "integer"
+          },
+          "rules_file": {
+            "type": "string",
+            "nullable": true
+          },
+          "persistence": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateRuleRequest": {
+        "type": "object",
+        "required": ["domain", "rule"],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "api.example.com"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/DomainRule"
+          }
+        }
+      },
+      "RulesMap": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/DomainRule"
+        }
+      },
+      "DomainRule": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RuleEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clients": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RuleEntry"
+            }
+          }
+        }
+      },
+      "RuleEntry": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "config": {
+            "$ref": "#/components/schemas/RuleConfig"
+          }
+        }
+      },
+      "RuleConfig": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "format": "ipv4",
+            "description": "Fixed IPv4 address returned for A-record queries."
+          },
+          "delay_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jitter_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failure_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "failure_response": {
+            "type": "string",
+            "enum": ["servfail", "nxdomain", "timeout"]
+          },
+          "ttl": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
