@@ -1,3 +1,8 @@
+[![Docker Image](https://github.com/chill-uk/itsalwaysdns/actions/workflows/docker-image.yml/badge.svg)](https://github.com/chill-uk/itsalwaysdns/actions/workflows/docker-image.yml)
+![Stars](https://img.shields.io/github/stars/chill-uk/itsalwaysdns)
+![Python](https://img.shields.io/badge/python-3.x-blue)
+![Docker](https://img.shields.io/badge/docker-ready-blue)
+
 # It's Always DNS (iadns)
 
 > A smarter hosts file for modern development.  
